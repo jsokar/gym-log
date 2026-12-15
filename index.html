@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Gym Log" />
+  <title>Gym Log - iPhone Edition</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Font: Cairo -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- html2pdf.js for Native iOS PDF File Generation & Sharing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #f1f5fb;
+      color: #0f172a;
+      overflow-x: hidden;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      padding-bottom: calc(84px + var(--safe-bottom));
+    }
+
+    /* CRITICAL FOR IPHONE SAFARI: Prevent auto-zoom on focus by keeping font-size >= 16px */
+    input[type="text"],
+    input[type="number"],
+    input[type="date"] {
+      font-size: 16px !important;
+    }
+
+    /* Hide number spinners for clean numeric keypad look */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .safe-header {
+      padding-top: calc(8px + var(--safe-top));
+    }
+
+    .safe-footer {
+      padding-bottom: calc(10px + var(--safe-bottom));
+    }
+
+    /* Print Styles */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="antialiased">
+
+  <!-- Subtle Flowing Vector Lines Background -->
+  <div class="no-print fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+    <svg class="w-full h-full opacity-75" viewBox="0 0 400 840" preserveAspectRatio="xMidYMid slice" fill="none">
+      <defs>
+        <linearGradient id="bgGrad" x1="0" y1="0" x2="400" y2="840" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#e8effc" stop-opacity="0.7" />
+          <stop offset="50%" stop-color="#f1f5fb" stop-opacity="0.3" />
+          <stop offset="100%" stop-color="#e6eefb" stop-opacity="0.7" />
+        </linearGradient>
+      </defs>
+      <rect width="400" height="840" fill="url(#bgGrad)" />
+      <path d="M-40 120 C 80 40, 220 210, 440 90" stroke="#cbd8f0" stroke-width="1.2" />
+      <path d="M-40 145 C 90 65, 230 235, 440 115" stroke="#d5e0f4" stroke-width="1" />
+      <path d="M-40 170 C 100 90, 240 260, 440 140" stroke="#dfe7f7" stroke-width="0.9" />
+      <path d="M-40 380 C 110 470, 260 280, 440 390" stroke="#cbd8f0" stroke-width="1.2" />
+      <path d="M-40 405 C 120 495, 270 305, 440 415" stroke="#d5e0f4" stroke-width="1" />
+      <path d="M-40 640 C 90 560, 240 730, 440 610" stroke="#cbd8f0" stroke-width="1.2" />
+      <path d="M-40 665 C 100 585, 250 755, 440 635" stroke="#d5e0f4" stroke-width="1" />
+      <circle cx="345" cy="95" r="2.2" fill="#b6c8ea" />
+      <circle cx="48" cy="295" r="2" fill="#b6c8ea" />
+      <circle cx="365" cy="465" r="2.5" fill="#b6c8ea" />
+      <circle cx="62" cy="710" r="2" fill="#b6c8ea" />
+    </svg>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast"
+    class="no-print fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-1.5 bg-slate-900/95 text-white px-3.5 py-2 rounded-full shadow-lg text-xs font-bold whitespace-nowrap">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <!-- Full-Screen Image Lightbox Modal -->
+  <div id="image-modal" onclick="closeImageModal()"
+    class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="relative max-w-md w-full flex flex-col items-center">
+      <img id="modal-preview-img" src="" alt="Machine photo"
+        class="w-full max-h-[75vh] object-contain rounded-2xl border border-white/20 shadow-2xl" />
+      <button type="button" onclick="closeImageModal()"
+        class="mt-4 px-5 py-2.5 rounded-full bg-white text-slate-900 font-extrabold text-sm shadow-lg">
+        Close Image ✕
+      </button>
+    </div>
+  </div>
+
+  <!-- Workout History Archive Modal -->
+  <div id="history-modal"
+    class="no-print fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
+    <div
+      class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[82vh] flex flex-col shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <span
+            class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">📅</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Saved Workout History</h3>
+            <p class="text-[11px] text-slate-500">Your previous days are safely stored here</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeHistoryModal()"
+          class="w-8 h-8 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-600 font-bold text-sm flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div id="history-list" class="p-3 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal -->
+  <div id="confirm-modal"
+    class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-slate-100 text-center">
+      <div
+        class="w-11 h-11 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-2.5 text-xl">
+        🗑️
+      </div>
+      <h3 class="text-base font-extrabold text-slate-900 mb-1">Start New Workout?</h3>
+      <p class="text-xs text-slate-500 mb-5 leading-relaxed">This will clear all current machines and photos to start
+        fresh.</p>
+      <div class="flex gap-2.5">
+        <button id="modal-cancel" type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-xs">
+          Cancel
+        </button>
+        <button id="modal-confirm" type="button"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-red-600 active:bg-red-700 text-white font-bold text-xs">
+          Yes, Clear All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sleek Minimal Gradient Header -->
+  <header
+    class="no-print safe-header sticky top-0 z-30 bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white shadow-md">
+    <div class="max-w-lg mx-auto px-4 pt-1 pb-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div
+          class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 backdrop-blur-xs text-white flex items-center justify-center shrink-0 shadow-xs">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M6.5 6.5h2v11h-2zM15.5 6.5h2v11h-2zM3.5 9h3v6h-3zM17.5 9h3v6h-3zM8.5 12h7" />
+          </svg>
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 class="text-xl font-extrabold text-white tracking-tight truncate">Gym Log</h1>
+        </div>
+      </div>
+
+      <!-- Right Side: Fixed-Width Big Live Heart Rate Readout + Green Save Dot -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="header-ble-live" onclick="toggleBleHeartRate()"
+          class="inline-flex items-center justify-center gap-1.5 w-[138px] h-11 px-3 rounded-xl bg-white/15 border border-white/25 text-white transition-colors duration-300 shrink-0"
+          title="Live Heart Rate (tap to connect Polar H10)">
+          <span class="text-xl leading-none shrink-0">❤️</span>
+          <span id="header-ble-bpm"
+            class="w-14 text-center text-3xl font-black tracking-tight tabular-nums leading-none">--</span>
+          <span class="text-xs font-extrabold opacity-90 uppercase shrink-0">BPM</span>
+        </button>
+        <span id="save-dot"
+          class="w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-emerald-300/50 inline-block shrink-0 transition-transform"
+          title="Auto-saved"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="no-print relative z-10 max-w-lg mx-auto px-2.5 pt-2.5">
+
+    <!-- TAB 1: HOME PAGE -->
+    <section id="tab-home" class="tab-panel hidden space-y-3"></section>
+
+    <!-- TAB 2: EXERCISES / MACHINES PAGE -->
+    <section id="tab-exercises" class="tab-panel hidden space-y-3"></section>
+
+    <!-- TAB 3: ACTIVE WORKOUT LOG (DEFAULT) -->
+    <section id="tab-log" class="tab-panel">
+      <!-- Machines List -->
+      <div id="machines-list" class="space-y-2.5"></div>
+
+      <!-- Add New Machine Button -->
+      <div class="mt-3 mb-4">
+        <button type="button" onclick="addMachine()"
+          class="w-full py-2.5 px-4 rounded-2xl bg-white/95 hover:bg-blue-50/50 active:scale-[0.99] border-2 border-dashed border-blue-400 text-blue-700 font-extrabold text-sm flex items-center justify-center gap-2 shadow-xs transition">
+          <span
+            class="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-base leading-none">+</span>
+          <span>Add Machine</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 4: STATS PAGE -->
+    <section id="tab-stats" class="tab-panel hidden space-y-3"></section>
+
+    <!-- TAB 5: SETTINGS & FILES PAGE -->
+    <section id="tab-profile" class="tab-panel hidden space-y-3"></section>
+
+  </main>
+
+  <!-- Dedicated Print-Only Report Container -->
+  <div id="print-report" class="hidden print-only"></div>
+
+  <!-- Fixed Bottom 5-Tab Navigation Bar -->
+  <div
+    class="no-print fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-[0_-6px_24px_rgba(15,23,42,0.08)]">
+    <nav class="safe-footer max-w-lg mx-auto grid grid-cols-5 gap-1 px-2 items-center text-center pt-1.5">
+      <button type="button" onclick="switchTab('home')" id="nav-home"
+        class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-[11px] font-bold">Home</span>
+      </button>
+
+      <button type="button" onclick="switchTab('exercises')" id="nav-exercises"
+        class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M6.5 6.5h2v11h-2zM15.5 6.5h2v11h-2zM3.5 9h3v6h-3zM17.5 9h3v6h-3zM8.5 12h7" />
+        </svg>
+        <span class="text-[11px] font-bold">Exercises</span>
+      </button>
+
+      <button type="button" onclick="switchTab('log')" id="nav-log"
+        class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl bg-blue-50 text-blue-600 transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span class="text-[11px] font-extrabold">Workout</span>
+      </button>
+
+      <button type="button" onclick="switchTab('stats')" id="nav-stats"
+        class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[11px] font-bold">Stats</span>
+      </button>
+
+      <button type="button" onclick="switchTab('profile')" id="nav-profile"
+        class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-slate-500 transition">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[11px] font-bold">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DOUBLE PERSISTENCE ENGINE (IndexedDB + LocalStorage Fallback for iOS)
+    // =========================================================================
+    const DB_NAME = 'GymTrackerIPhoneDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'workoutSessions';
+    const RECORD_KEY = 'current_workout_v2';
+    const LS_FALLBACK_KEY = 'gym_tracker_iphone_ls_v2';
+    const HISTORY_KEY = 'workout_history_v1';
+    const HISTORY_LS_KEY = 'gym_tracker_history_v1';
+
+    let workoutHistory = [];
+
+    function normalizeUnit(u) {
+      if (u === 'kg' || u === 'كجم') return 'kg';
+      return 'lbs';
+    }
+
+    // Default state with POUNDS (lbs) as primary unit
+    let appState = {
+      title: '',
+      date: new Date().toISOString().split('T')[0],
+      unit: 'lbs',
+      updatedAt: 0,
+      machines: []
+    };
+
+    let dbInstance = null;
+
+    function openDatabase() {
+      if (navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => { });
+      }
+      return new Promise((resolve) => {
+        if (!window.indexedDB) {
+          resolve(null);
+          return;
+        }
+        try {
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+          request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME);
+            }
+          };
+          request.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          request.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    // Save to BOTH LocalStorage (sync) and IndexedDB (async) immediately
+    function persistAllData() {
+      appState.updatedAt = Date.now();
+      const payload = JSON.stringify(appState);
+
+      // 1. Synchronous LocalStorage Save (Instant protection on tab/app close)
+      try {
+        localStorage.setItem(LS_FALLBACK_KEY, payload);
+      } catch (e) {
+        // If photos exceed ~5MB localStorage limit, save text/numbers backup to LS while IndexedDB holds full photos
+        try {
+          const lightCopy = {
+            ...appState,
+            machines: appState.machines.map(m => ({ ...m, photo: null }))
+          };
+          localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(lightCopy));
+        } catch (_) { }
+      }
+
+      // 2. Asynchronous IndexedDB Save (Holds large high-res photos permanently)
+      if (dbInstance) {
+        try {
+          const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          store.put(appState, RECORD_KEY);
+        } catch (e) {
+          console.warn('IndexedDB write error:', e);
+        }
+      }
+
+      updateSaveTimestamp();
+    }
+
+    // Load from BOTH IndexedDB and LocalStorage, picking the newest state & preserving photos
+    async function loadPersistedData() {
+      await openDatabase();
+
+      let idbData = null;
+      let lsData = null;
+
+      if (dbInstance) {
+        idbData = await new Promise((resolve) => {
+          try {
+            const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get(RECORD_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      try {
+        const rawLS = localStorage.getItem(LS_FALLBACK_KEY);
+        if (rawLS) {
+          lsData = JSON.parse(rawLS);
+        }
+      } catch (e) { }
+
+      let loaded = null;
+      if (idbData && lsData) {
+        const idbTime = Number(idbData.updatedAt) || 0;
+        const lsTime = Number(lsData.updatedAt) || 0;
+        if (lsTime > idbTime) {
+          loaded = lsData;
+          // Restore any photos stripped from LS quota fallback using IDB photos
+          if (Array.isArray(loaded.machines) && Array.isArray(idbData.machines)) {
+            const photoMap = new Map(idbData.machines.map(m => [m.id, m.photo]));
+            loaded.machines = loaded.machines.map(m => ({
+              ...m,
+              photo: m.photo || photoMap.get(m.id) || null
+            }));
+          }
+        } else {
+          loaded = idbData;
+        }
+      } else {
+        loaded = idbData || lsData;
+      }
+
+      if (loaded && Array.isArray(loaded.machines)) {
+        appState = {
+          title: loaded.title || '',
+          date: loaded.date || new Date().toISOString().split('T')[0],
+          unit: normalizeUnit(loaded.unit),
+          updatedAt: Number(loaded.updatedAt) || Date.now(),
+          machines: loaded.machines
+        };
+      }
+
+      await loadHistory();
+    }
+
+    async function loadHistory() {
+      let idbRaw = null;
+      if (dbInstance) {
+        idbRaw = await new Promise((resolve) => {
+          try {
+            const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+            const req = tx.objectStore(STORE_NAME).get(HISTORY_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+      }
+      let lsRaw = null;
+      try {
+        const raw = localStorage.getItem(HISTORY_LS_KEY);
+        if (raw) lsRaw = JSON.parse(raw);
+      } catch (e) { }
+
+      const unwrap = (val) => {
+        if (Array.isArray(val)) return { updatedAt: 0, items: val };
+        if (val && Array.isArray(val.items)) return { updatedAt: Number(val.updatedAt) || 0, items: val.items };
+        return null;
+      };
+      const idbHist = unwrap(idbRaw);
+      const lsHist = unwrap(lsRaw);
+
+      if (idbHist && lsHist) {
+        if (lsHist.updatedAt > idbHist.updatedAt) {
+          const photoMap = new Map();
+          idbHist.items.forEach(w => (w.machines || []).forEach(m => { if (m.id && m.photo) photoMap.set(m.id, m.photo); }));
+          workoutHistory = lsHist.items.map(w => ({
+            ...w,
+            machines: (w.machines || []).map(m => ({ ...m, photo: m.photo || photoMap.get(m.id) || null }))
+          }));
+        } else {
+          workoutHistory = idbHist.items;
+        }
+      } else {
+        workoutHistory = (idbHist || lsHist)?.items || [];
+      }
+    }
+
+    function persistHistory() {
+      const wrapped = { updatedAt: Date.now(), items: workoutHistory };
+      try {
+        localStorage.setItem(HISTORY_LS_KEY, JSON.stringify(wrapped));
+      } catch (e) {
+        try {
+          const light = {
+            updatedAt: wrapped.updatedAt,
+            items: workoutHistory.map(w => ({
+              ...w,
+              machines: (w.machines || []).map(m => ({ ...m, photo: null }))
+            }))
+          };
+          localStorage.setItem(HISTORY_LS_KEY, JSON.stringify(light));
+        } catch (_) { }
+      }
+      if (dbInstance) {
+        try {
+          const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(wrapped, HISTORY_KEY);
+        } catch (e) { }
+      }
+    }
+
+    function updateSaveTimestamp() {
+      const dot = document.getElementById('save-dot');
+      if (!dot) return;
+      dot.classList.remove('bg-emerald-400');
+      dot.classList.add('bg-emerald-300', 'scale-125');
+      setTimeout(() => {
+        dot.classList.remove('bg-emerald-300', 'scale-125');
+        dot.classList.add('bg-emerald-400');
+      }, 350);
+    }
+
+    // iOS Safari Critical Lifecycle Hooks: Save immediately when switching to YouTube/Facebook/Background
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        persistAllData();
+      }
+    });
+    window.addEventListener('pagehide', persistAllData);
+    window.addEventListener('beforeunload', persistAllData);
+    window.addEventListener('blur', persistAllData);
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & HELPERS
+    // =========================================================================
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+    }
+
+    function createEmptyMachine() {
+      return {
+        id: uid(),
+        name: '',
+        note: '',
+        photo: null,
+        mode: 'sets', // 'sets' or 'quick'
+        quickWeight: '',
+        quickSets: '3',
+        quickTotalReps: '',
+        startedAt: null,
+        elapsedSec: 0,
+        isRunning: false,
+        finished: false,
+        heartRates: [],
+        sets: [
+          { id: uid(), weight: '', reps: '' },
+          { id: uid(), weight: '', reps: '' },
+          { id: uid(), weight: '', reps: '' }
+        ]
+      };
+    }
+
+    function formatHMS(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds || 0));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getMachineElapsedSec(machine) {
+      const base = Number(machine.elapsedSec) || 0;
+      if (machine.isRunning && machine.startedAt) {
+        return base + Math.max(0, Math.floor((Date.now() - machine.startedAt) / 1000));
+      }
+      return base;
+    }
+
+    function ensureMachineTimerStarted(machine) {
+      if (!machine || machine.finished || machine.isRunning) return;
+      machine.startedAt = Date.now();
+      machine.isRunning = true;
+      updateSingleTimerUI(machine.id);
+    }
+
+    function finishMachineTimer(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m) return;
+      m.elapsedSec = getMachineElapsedSec(m);
+      m.isRunning = false;
+      m.startedAt = null;
+      m.finished = true;
+      persistAllData();
+      renderMachines();
+      showToast(`Machine finished (${formatHMS(m.elapsedSec)}) ✓`, '⏱️');
+    }
+
+    function isValidImageDataUrl(str) {
+      return typeof str === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(str);
+    }
+
+    function sanitizeId(id) {
+      return (typeof id === 'string' && /^[a-zA-Z0-9_-]{4,40}$/.test(id)) ? id : uid();
+    }
+
+    function convertWeightValue(val, fromUnit, toUnit) {
+      const num = parseFloat(val);
+      if (!Number.isFinite(num) || num <= 0) return val;
+      const from = normalizeUnit(fromUnit);
+      const to = normalizeUnit(toUnit);
+      if (from === to) return num;
+      const converted = from === 'kg' ? num * 2.20462 : num / 2.20462;
+      return Math.round(converted * 10) / 10;
+    }
+
+    function stopAllRunningTimers() {
+      appState.machines.forEach(m => {
+        if (m.isRunning) {
+          m.elapsedSec = getMachineElapsedSec(m);
+          m.isRunning = false;
+          m.startedAt = null;
+          m.finished = true;
+        }
+      });
+    }
+
+    function toggleMachineTimer(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m) return;
+      if (m.isRunning) {
+        finishMachineTimer(machineId);
+      } else {
+        stopAllRunningTimers();
+        m.finished = false;
+        m.startedAt = Date.now();
+        m.isRunning = true;
+        bleLastSavedAt = 0;
+        persistAllData();
+        renderMachines();
+      }
+    }
+
+    function updateSingleTimerUI(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m) return;
+      const el = document.getElementById(`timer-display-${machineId}`);
+      if (el) el.textContent = formatHMS(getMachineElapsedSec(m));
+    }
+
+    setInterval(() => {
+      appState.machines.forEach(m => {
+        if (m.isRunning) updateSingleTimerUI(m.id);
+      });
+    }, 1000);
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadPersistedData();
+      if (appState.machines.length === 0) {
+        appState.machines.push(createEmptyMachine());
+      }
+      syncHeaderUI();
+      renderMachines();
+      updateGlobalStats();
+    });
+
+    function syncHeaderUI() {
+      const titleEl = document.getElementById('workout-title');
+      const dateEl = document.getElementById('workout-date');
+      if (titleEl) titleEl.value = appState.title;
+      if (dateEl) dateEl.value = appState.date;
+      updateUnitButtonsUI();
+    }
+
+    function updateUnitButtonsUI() {
+      const lbsBtn = document.getElementById('unit-lbs');
+      const kgBtn = document.getElementById('unit-kg');
+      if (!lbsBtn || !kgBtn) return;
+      if (normalizeUnit(appState.unit) === 'lbs') {
+        lbsBtn.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition bg-blue-600 text-white shadow-xs';
+        kgBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition text-slate-600';
+      } else {
+        kgBtn.className = 'flex-1 py-2 rounded-xl text-xs font-extrabold transition bg-blue-600 text-white shadow-xs';
+        lbsBtn.className = 'flex-1 py-2 rounded-xl text-xs font-bold transition text-slate-600';
+      }
+    }
+
+    function setGlobalUnit(unit) {
+      const nextUnit = normalizeUnit(unit);
+      const prevUnit = normalizeUnit(appState.unit);
+      if (prevUnit !== nextUnit) {
+        appState.machines.forEach(m => {
+          if (m.quickWeight) {
+            m.quickWeight = String(convertWeightValue(m.quickWeight, prevUnit, nextUnit));
+          }
+          (m.sets || []).forEach(s => {
+            if (s.weight) s.weight = String(convertWeightValue(s.weight, prevUnit, nextUnit));
+          });
+        });
+      }
+      appState.unit = nextUnit;
+      updateUnitButtonsUI();
+      persistAllData();
+      renderMachines();
+      if (activeTab === 'stats') renderStatsTab();
+      if (activeTab === 'profile') renderProfileTab();
+    }
+
+    function updateSessionMeta() {
+      const titleEl = document.getElementById('workout-title');
+      const dateEl = document.getElementById('workout-date');
+      if (titleEl) appState.title = titleEl.value;
+      if (dateEl) appState.date = dateEl.value;
+      persistAllData();
+    }
+
+    function addMachine() {
+      stopAllRunningTimers();
+
+      const newMachine = createEmptyMachine();
+      newMachine.startedAt = Date.now();
+      newMachine.isRunning = true;
+      bleLastSavedAt = 0;
+      appState.machines.push(newMachine);
+      persistAllData();
+      renderMachines();
+
+      setTimeout(() => {
+        const card = document.getElementById(`machine-card-${newMachine.id}`);
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
+    }
+
+    function removeMachine(machineId) {
+      if (appState.machines.length === 1) {
+        appState.machines = [createEmptyMachine()];
+      } else {
+        appState.machines = appState.machines.filter(m => m.id !== machineId);
+      }
+      persistAllData();
+      renderMachines();
+      updateGlobalStats();
+      showToast('Machine deleted', '🗑️');
+    }
+
+    function updateMachineName(machineId, val) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (m) {
+        ensureMachineTimerStarted(m);
+        m.name = val;
+        persistAllData();
+      }
+    }
+
+    function updateMachineNote(machineId, val) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (m) {
+        m.note = val;
+        persistAllData();
+      }
+    }
+
+    function addHeartRate(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      const input = document.getElementById(`hr-input-${machineId}`);
+      if (!m || !input) return;
+      const bpm = parseInt(input.value, 10);
+      if (!bpm || bpm < 35 || bpm > 230) {
+        showToast('Enter a valid BPM (35-230)', '❤️');
+        return;
+      }
+      ensureMachineTimerStarted(m);
+      if (!Array.isArray(m.heartRates)) m.heartRates = [];
+      const rrMs = Math.round(60000 / bpm);
+      m.heartRates.push({
+        id: uid(),
+        bpm,
+        rrMs,
+        tSec: getMachineElapsedSec(m)
+      });
+      input.value = '';
+      updateBleHeaderUI(bpm);
+      persistAllData();
+      renderMachines();
+      showToast(`Logged ${bpm} BPM`, '❤️');
+    }
+
+    function removeHeartRate(machineId, hrId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m || !Array.isArray(m.heartRates)) return;
+      m.heartRates = m.heartRates.filter(h => h.id !== hrId);
+      persistAllData();
+      renderMachines();
+    }
+
+    function getHeartRateZone(bpm) {
+      if (!bpm) return 'Resting';
+      if (bpm < 105) return 'Warm-Up';
+      if (bpm < 125) return 'Fat Burn';
+      if (bpm < 155) return 'Cardio';
+      return 'Peak';
+    }
+
+    function computeRMSSD(heartRates) {
+      const rrs = (heartRates || []).map(h => Number(h.rrMs) || (h.bpm ? Math.round(60000 / h.bpm) : 0)).filter(v => v > 0);
+      if (rrs.length < 2) return 0;
+      let sumSq = 0;
+      for (let i = 1; i < rrs.length; i++) {
+        const diff = rrs[i] - rrs[i - 1];
+        sumSq += diff * diff;
+      }
+      return Math.round(Math.sqrt(sumSq / (rrs.length - 1)));
+    }
+
+    function renderHeartRateChartSVG(heartRates, width = 340, height = 96, isLive = false) {
+      if (!Array.isArray(heartRates) || heartRates.length === 0) return '';
+      let pts = [...heartRates].sort((a, b) => a.tSec - b.tSec);
+      if (isLive && pts.length > 25) {
+        pts = pts.slice(-25);
+      }
+      const minBpm = 80;
+      const maxBpm = 180;
+      const bpmSpan = maxBpm - minBpm;
+      const padX = 4;
+      const padY = 8;
+      const plotW = width - padX * 2;
+      const plotH = height - padY * 2;
+
+      const coords = pts.map((p, idx) => {
+        const clamped = Math.max(minBpm, Math.min(maxBpm, p.bpm));
+        const x = pts.length === 1
+          ? width / 2
+          : (isLive
+            ? padX + (idx / Math.max(1, pts.length - 1)) * plotW
+            : padX + ((p.tSec - pts[0].tSec) / Math.max(1, pts[pts.length - 1].tSec - pts[0].tSec)) * plotW);
+        const y = padY + plotH - ((clamped - minBpm) / bpmSpan) * plotH;
+        return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)) };
+      });
+
+      const polyPoints = coords.map(c => `${c.x},${c.y}`).join(' ');
+      const gradId = `hrZoneGrad_${Math.random().toString(36).slice(2, 7)}`;
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" preserveAspectRatio="none" style="display:block;width:100%;height:${height}px;border-radius:10px;overflow:hidden;">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fee2e2" stop-opacity="0.95" />
+              <stop offset="50%" stop-color="#fef3c7" stop-opacity="0.9" />
+              <stop offset="100%" stop-color="#dcfce7" stop-opacity="0.95" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="${width}" height="${height}" rx="10" fill="url(#${gradId})" />
+          <text x="8" y="15" font-size="10" font-weight="700" fill="#334155">180</text>
+          <text x="8" y="${height - 6}" font-size="10" font-weight="700" fill="#334155">80</text>
+          ${coords.length > 1
+          ? `<polyline fill="none" stroke="#cc0000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${polyPoints}" />`
+          : `<circle cx="${coords[0].x}" cy="${coords[0].y}" r="4" fill="#cc0000" />`}
+        </svg>
+      `;
+    }
+
+    function renderPolarTelemetryHTML(machine, isPdf = false) {
+      const hrList = Array.isArray(machine.heartRates) ? machine.heartRates : [];
+      if (hrList.length === 0) return '';
+      const isLive = !isPdf && Boolean(machine.isRunning && !machine.finished);
+      const latest = hrList[hrList.length - 1];
+      const latestBpm = latest.bpm;
+      const avgBpm = Math.round(hrList.reduce((acc, h) => acc + (Number(h.bpm) || 0), 0) / hrList.length);
+      const hasRealRR = Number.isFinite(Number(latest.rrMs)) && Number(latest.rrMs) > 0;
+      const latestRRDisplay = hasRealRR ? `${latest.rrMs} <span style="font-size:10px;font-weight:700;color:#64748b;">ms</span>` : 'N/A';
+      const validRRs = hrList.filter(h => Number.isFinite(Number(h.rrMs)) && Number(h.rrMs) > 0);
+      const rmssd = validRRs.length >= 2 ? computeRMSSD(validRRs) : null;
+      const rmssdDisplay = rmssd !== null ? `${rmssd} <span style="font-size:10px;font-weight:700;color:#64748b;">ms</span>` : 'N/A';
+
+      return `
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;">
+            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:6px 4px;">
+              <div style="font-size:10px;font-weight:700;color:#475569;">Avg Heart Rate</div>
+              <div style="font-size:18px;font-weight:900;color:#cc0000;line-height:1.15;margin-top:2px;">${avgBpm} <span style="font-size:10px;font-weight:700;color:#64748b;">BPM</span></div>
+            </div>
+            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:6px 4px;">
+              <div style="font-size:10px;font-weight:700;color:#475569;">RR Interval</div>
+              <div style="font-size:18px;font-weight:900;color:#0f172a;line-height:1.15;margin-top:2px;">${latestRRDisplay}</div>
+            </div>
+            <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:6px 4px;">
+              <div style="font-size:10px;font-weight:700;color:#475569;">Live HRV (RMSSD)</div>
+              <div style="font-size:18px;font-weight:900;color:#0f172a;line-height:1.15;margin-top:2px;">${rmssdDisplay}</div>
+            </div>
+          </div>
+          <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;padding:3px;">
+            ${renderHeartRateChartSVG(hrList, isPdf ? 380 : 340, 96, isLive)}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 2B. WEB BLUETOOTH API — CHEST STRAP HEART RATE MONITOR (0x180D / 0x2A37)
+    // =========================================================================
+    let bleDevice = null;
+    let bleCharacteristic = null;
+    let bleConnected = false;
+    let bleLastSavedAt = 0;
+
+    function updateBleHeaderUI(liveBpm = null) {
+      const headerPill = document.getElementById('header-ble-live');
+      const headerBpm = document.getElementById('header-ble-bpm');
+      if (headerPill && headerBpm) {
+        const bpmNum = Number(liveBpm) || 0;
+        let zoneClasses = 'bg-white/15 border-white/25 text-white';
+        if (bpmNum > 0) {
+          if (bpmNum < 115) {
+            zoneClasses = 'bg-emerald-500 border-emerald-300 text-white'; // Green
+          } else if (bpmNum < 135) {
+            zoneClasses = 'bg-amber-400 border-amber-200 text-slate-950'; // Yellow
+          } else if (bpmNum < 155) {
+            zoneClasses = 'bg-orange-500 border-orange-300 text-white'; // Orange
+          } else {
+            zoneClasses = 'bg-rose-600 border-rose-300 text-white'; // Red
+          }
+        }
+        headerPill.className = `inline-flex items-center justify-center gap-1.5 w-[138px] h-11 px-3 rounded-xl border transition-colors duration-300 shrink-0 ${zoneClasses}`;
+        headerBpm.textContent = bpmNum > 0 ? String(bpmNum) : '--';
+      }
+      const settingsBtn = document.getElementById('settings-ble-btn');
+      const settingsStatus = document.getElementById('settings-ble-status');
+      if (settingsBtn && settingsStatus) {
+        if (bleConnected) {
+          settingsBtn.textContent = 'Disconnect Strap';
+          settingsBtn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs shrink-0';
+          settingsStatus.textContent = liveBpm ? `Connected (${liveBpm} BPM)` : `Connected to ${bleDevice?.name || 'Chest Strap'}`;
+        } else {
+          settingsBtn.textContent = 'Connect Strap';
+          settingsBtn.className = 'px-3 py-1.5 rounded-xl bg-rose-600 active:bg-rose-700 text-white font-extrabold text-xs shrink-0';
+          settingsStatus.textContent = 'Not connected';
+        }
+      }
+    }
+
+    async function toggleBleHeartRate() {
+      if (bleConnected && bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        disconnectBleHeartRate();
+        return;
+      }
+      await connectBleHeartRate();
+    }
+
+    let bleLastPersistedAt = 0;
+
+    async function connectBleHeartRate() {
+      if (!navigator.bluetooth) {
+        showError('iPhone Safari blocks Bluetooth. Open this link in Bluefy (App Store) or Chrome.');
+        return;
+      }
+      try {
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ services: ['heart_rate'] }]
+        });
+        bleDevice.addEventListener('gattserverdisconnected', () => {
+          bleConnected = false;
+          bleCharacteristic = null;
+          updateBleHeaderUI();
+          showError('Chest strap disconnected');
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService('heart_rate');
+        bleCharacteristic = await service.getCharacteristic('heart_rate_measurement');
+        bleCharacteristic.addEventListener('characteristicvaluechanged', handleBleHeartRateNotification);
+        await bleCharacteristic.startNotifications();
+
+        bleConnected = true;
+        updateBleHeaderUI();
+      } catch (err) {
+        if (err && err.name === 'SecurityError') {
+          showError('Embedded iframes (like Google Sites) block Bluetooth. Open the direct HTTPS link in Bluefy or Chrome.');
+        } else if (err && err.name !== 'NotFoundError') {
+          console.warn('BLE HR connect error:', err);
+          showError('Could not connect to chest strap');
+        }
+      }
+    }
+
+    function disconnectBleHeartRate() {
+      try {
+        if (bleCharacteristic) {
+          bleCharacteristic.removeEventListener('characteristicvaluechanged', handleBleHeartRateNotification);
+        }
+        if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+          bleDevice.gatt.disconnect();
+        }
+      } catch (e) { }
+      bleConnected = false;
+      bleCharacteristic = null;
+      updateBleHeaderUI();
+      showToast('Chest strap disconnected', 'ℹ️');
+    }
+
+    function handleBleHeartRateNotification(event) {
+      const value = event.target.value;
+      if (!value || value.byteLength < 2) return;
+      const flags = value.getUint8(0);
+      const is16Bit = (flags & 0x01) !== 0;
+      const hasEnergy = (flags & 0x08) !== 0;
+      const hasRR = (flags & 0x10) !== 0;
+      const bpm = is16Bit ? value.getUint16(1, true) : value.getUint8(1);
+
+      let offset = is16Bit ? 3 : 2;
+      if (hasEnergy) offset += 2;
+      const rrIntervals = [];
+      if (hasRR) {
+        while (offset + 1 < value.byteLength) {
+          const rrRaw = value.getUint16(offset, true);
+          rrIntervals.push(Math.round((rrRaw / 1024) * 1000));
+          offset += 2;
+        }
+      }
+      processHeartRateReading(bpm, rrIntervals);
+    }
+
+    function processHeartRateReading(bpm, rrIntervals = []) {
+      if (!bpm || bpm < 30 || bpm > 240) return;
+
+      updateBleHeaderUI(bpm);
+
+      // Record automatically ONLY into the active running machine (stops when finished)
+      const activeMachine = appState.machines.find(m => m.isRunning && !m.finished);
+      if (!activeMachine) return;
+
+      const now = Date.now();
+      if (now - bleLastSavedAt < 900) return;
+      bleLastSavedAt = now;
+
+      if (!Array.isArray(activeMachine.heartRates)) activeMachine.heartRates = [];
+      const tSec = getMachineElapsedSec(activeMachine);
+      if (Array.isArray(rrIntervals) && rrIntervals.length > 0) {
+        rrIntervals.forEach(rrMs => {
+          activeMachine.heartRates.push({ id: uid(), bpm, rrMs, tSec });
+        });
+      } else {
+        activeMachine.heartRates.push({ id: uid(), bpm, rrMs: null, tSec });
+      }
+
+      // Debounce full storage writes every 5 seconds during 1Hz streaming
+      if (now - bleLastPersistedAt >= 5000) {
+        bleLastPersistedAt = now;
+        persistAllData();
+      }
+
+      const chartWrap = document.getElementById(`hr-chart-wrap-${activeMachine.id}`);
+      if (chartWrap) {
+        chartWrap.innerHTML = renderPolarTelemetryHTML(activeMachine, false);
+      }
+    }
+
+    // Polar H10 Simulator for testing live HR chart & numbers without physical strap
+    let mockH10Timer = null;
+    let mockH10Bpm = 104;
+
+    function toggleMockH10() {
+      if (mockH10Timer) {
+        clearInterval(mockH10Timer);
+        mockH10Timer = null;
+        bleConnected = false;
+        updateBleHeaderUI();
+        if (activeTab === 'profile') renderProfileTab();
+        return;
+      }
+
+      stopAllRunningTimers();
+      let activeMachine = appState.machines[0];
+      if (activeMachine) {
+        activeMachine.finished = false;
+        activeMachine.startedAt = Date.now();
+        activeMachine.isRunning = true;
+      }
+
+      bleConnected = true;
+      bleLastSavedAt = 0;
+      mockH10Bpm = 102 + Math.floor(Math.random() * 10);
+      const simRR = (b) => [Math.round(60000 / b) + Math.floor(Math.random() * 25) - 12];
+      updateBleHeaderUI(mockH10Bpm);
+      processHeartRateReading(mockH10Bpm, simRR(mockH10Bpm));
+
+      mockH10Timer = setInterval(() => {
+        const delta = Math.floor(Math.random() * 11) - 4;
+        mockH10Bpm = Math.max(85, Math.min(168, mockH10Bpm + delta));
+        processHeartRateReading(mockH10Bpm, simRR(mockH10Bpm));
+      }, 1000);
+
+      switchTab('log');
+    }
+
+    function toggleMachineMode(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (m) {
+        m.mode = m.mode === 'sets' ? 'quick' : 'sets';
+        persistAllData();
+        renderMachines();
+        updateGlobalStats();
+      }
+    }
+
+    function setMachineMode(machineId, mode) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (m) {
+        m.mode = mode;
+        persistAllData();
+        renderMachines();
+        updateGlobalStats();
+      }
+    }
+
+    function updateQuickField(machineId, field, value) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m) return;
+      ensureMachineTimerStarted(m);
+      m[field] = value;
+      persistAllData();
+      updateMachineSummaryUI(machineId);
+      updateGlobalStats();
+    }
+
+    function addSetRow(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m) return;
+      const lastSet = m.sets[m.sets.length - 1];
+      m.sets.push({
+        id: uid(),
+        weight: lastSet ? lastSet.weight : '',
+        reps: ''
+      });
+      persistAllData();
+      renderMachines();
+    }
+
+    function removeSetRow(machineId, setId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m || m.sets.length <= 1) return;
+      m.sets = m.sets.filter(s => s.id !== setId);
+      persistAllData();
+      renderMachines();
+    }
+
+    function updateSetField(machineId, setId, field, value) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m) return;
+      const s = m.sets.find(x => x.id === setId);
+      if (!s) return;
+      ensureMachineTimerStarted(m);
+      s[field] = value;
+      persistAllData();
+      updateMachineSummaryUI(machineId);
+    }
+
+    // Smart Image Compression (Max 800px, JPEG 0.78) using ObjectURL to minimize mobile RAM usage
+    function handlePhotoUpload(machineId, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const MAX_DIM = 800;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height && width > MAX_DIM) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          } else if (height > MAX_DIM) {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          const m = appState.machines.find(x => x.id === machineId);
+          if (m) {
+            ensureMachineTimerStarted(m);
+            m.photo = compressedDataUrl;
+            persistAllData();
+            renderMachines();
+            showToast('Machine photo saved ✓', '📸');
+          }
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+          inputEl.value = '';
+        }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(objectUrl);
+        inputEl.value = '';
+        showError('Could not read image');
+      };
+      img.src = objectUrl;
+    }
+
+    function removePhoto(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (m) {
+        m.photo = null;
+        persistAllData();
+        renderMachines();
+      }
+    }
+
+    function openMachinePhoto(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (m && isValidImageDataUrl(m.photo)) openImageModal(m.photo);
+    }
+
+    function openImageModal(src) {
+      if (!isValidImageDataUrl(src)) return;
+      const modal = document.getElementById('image-modal');
+      document.getElementById('modal-preview-img').src = src;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById('image-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function getMachineStats(machine) {
+      if (machine.mode === 'quick') {
+        const setsCount = parseInt(machine.quickSets, 10) || 0;
+        const totalReps = parseInt(machine.quickTotalReps, 10) || 0;
+        const weight = parseFloat(machine.quickWeight) || 0;
+        const volume = Math.round(weight * totalReps);
+        return { setsCount, totalReps, maxWeight: weight, volume };
+      } else {
+        let activeSets = 0;
+        let totalReps = 0;
+        let maxWeight = 0;
+        let volume = 0;
+
+        machine.sets.forEach(s => {
+          const w = parseFloat(s.weight) || 0;
+          const r = parseInt(s.reps, 10) || 0;
+          if (w > 0 || r > 0) activeSets++;
+          totalReps += r;
+          volume += w * r;
+          if (w > maxWeight) maxWeight = w;
+        });
+
+        return { setsCount: activeSets, activeSets, totalReps, maxWeight, volume: Math.round(volume) };
+      }
+    }
+
+    function updateMachineSummaryUI(machineId) {
+      const m = appState.machines.find(x => x.id === machineId);
+      if (!m) return;
+      const stats = getMachineStats(m);
+      const summaryEl = document.getElementById(`summary-badge-${machineId}`);
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <span>Sets: <strong class="text-blue-700">${stats.setsCount}</strong></span>
+          <span class="text-slate-300">|</span>
+          <span>Reps: <strong class="text-emerald-700">${stats.totalReps}</strong></span>
+          ${stats.maxWeight > 0 ? `<span class="text-slate-300">|</span><span>Max: <strong class="text-orange-600">${stats.maxWeight} ${appState.unit}</strong></span>` : ''}
+          ${stats.volume > 0 ? `<span class="text-slate-300">|</span><span>Vol: <strong class="text-indigo-700">${stats.volume.toLocaleString('en-US')}</strong></span>` : ''}
+        `;
+      }
+    }
+
+    function updateGlobalStats() {
+      const mEl = document.getElementById('stat-machines');
+      const sEl = document.getElementById('stat-sets');
+      const rEl = document.getElementById('stat-reps');
+      const volEl = document.getElementById('stat-volume');
+      if (!mEl && !sEl && !rEl && !volEl) return;
+
+      let totalMachines = appState.machines.length;
+      let totalSets = 0;
+      let totalReps = 0;
+      let totalVolume = 0;
+
+      appState.machines.forEach(m => {
+        const st = getMachineStats(m);
+        totalSets += (m.mode === 'quick' ? st.setsCount : (st.activeSets || st.setsCount));
+        totalReps += st.totalReps;
+        totalVolume += st.volume;
+      });
+
+      if (mEl) mEl.textContent = totalMachines;
+      if (sEl) sEl.textContent = totalSets;
+      if (rEl) rEl.textContent = totalReps;
+      if (volEl) volEl.textContent = totalVolume.toLocaleString('en-US');
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 3. COMPACT IPHONE UI RENDERING
+    // =========================================================================
+    function renderMachines() {
+      const container = document.getElementById('machines-list');
+      container.innerHTML = '';
+
+      appState.machines.forEach((machine, index) => {
+        const stats = getMachineStats(machine);
+        const card = document.createElement('article');
+        card.id = `machine-card-${machine.id}`;
+        const hasValidPhoto = isValidImageDataUrl(machine.photo);
+        if (hasValidPhoto) {
+          card.className = 'rounded-2xl p-1.5 shadow-md border border-white/70 transition overflow-hidden';
+          card.style.backgroundImage = `url('${machine.photo}')`;
+          card.style.backgroundSize = 'cover';
+          card.style.backgroundPosition = 'center';
+        } else {
+          card.className = 'bg-white/95 rounded-2xl p-2.5 shadow-sm border border-slate-200/80 transition overflow-hidden';
+        }
+
+        // Compact Single-Line Set Rows for Small Screens (320px+) with forced iOS numeric keypad
+        const setRowsHTML = machine.sets.map((s, sIdx) => `
+          <div class="grid grid-cols-12 gap-1.5 items-center">
+            <div class="col-span-2 h-9 bg-slate-100/95 border border-slate-200/70 rounded-lg flex items-center justify-center font-extrabold text-xs text-slate-700">
+              #${sIdx + 1}
+            </div>
+
+            <div class="col-span-5 relative">
+              <input
+                type="text"
+                inputmode="decimal"
+                placeholder="Weight"
+                value="${escapeHtml(s.weight)}"
+                oninput="updateSetField('${machine.id}', '${s.id}', 'weight', this.value)"
+                class="w-full text-center font-extrabold py-1.5 pr-8 pl-1.5 rounded-xl bg-white border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">
+                ${appState.unit}
+              </span>
+            </div>
+
+            <div class="col-span-4 relative">
+              <input
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                placeholder="Reps"
+                value="${escapeHtml(s.reps)}"
+                oninput="updateSetField('${machine.id}', '${s.id}', 'reps', this.value)"
+                class="w-full text-center font-extrabold py-1.5 pr-9 pl-1 rounded-xl bg-white border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <span class="absolute right-1.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 pointer-events-none">
+                reps
+              </span>
+            </div>
+
+            <div class="col-span-1 flex justify-center">
+              ${machine.sets.length > 1 ? `
+                <button type="button" onclick="removeSetRow('${machine.id}', '${s.id}')" class="w-7 h-7 rounded-lg text-slate-500 active:text-red-600 active:bg-red-50 flex items-center justify-center text-xs" title="Delete Set">
+                  🗑️
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `).join('');
+
+        const timerStr = formatHMS(getMachineElapsedSec(machine));
+        const hrList = Array.isArray(machine.heartRates) ? machine.heartRates : [];
+        const hrChipsHtml = hrList.map(h => `
+          <span class="inline-flex items-center gap-1 bg-rose-50 border border-rose-200 text-rose-700 px-2 py-0.5 rounded-full text-[11px] font-bold">
+            <span>❤️ ${h.bpm}</span>
+            <span class="text-rose-500">@ ${formatHMS(h.tSec).slice(3)}</span>
+            <button type="button" onclick="removeHeartRate('${machine.id}', '${h.id}')" class="text-rose-500 hover:text-rose-700 font-extrabold">×</button>
+          </span>
+        `).join('');
+
+        card.innerHTML = `
+          <div class="${machine.photo ? 'backdrop-blur-md bg-white/75 border border-white/60 rounded-xl p-2.5 shadow-xs' : ''}">
+          <!-- Top Control Bar: Strictly 1 Row (Uniform h-8 rounded-lg) -->
+          <div class="flex items-center justify-between gap-1 mb-2 flex-nowrap">
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="px-2 h-8 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-[11px] inline-flex items-center justify-center shrink-0">
+                #${index + 1}
+              </span>
+              <span class="px-2 h-8 rounded-lg ${machine.isRunning ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : (machine.finished ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-blue-50 border-blue-200 text-blue-700')} border font-extrabold text-[11px] inline-flex items-center gap-1 shrink-0">
+                <span>⏱️</span>
+                <span id="timer-display-${machine.id}" dir="ltr" class="tabular-nums">${timerStr}</span>
+              </span>
+              <button type="button" onclick="toggleMachineTimer('${machine.id}')"
+                class="px-2.5 h-8 rounded-lg text-[11px] font-extrabold transition shrink-0 shadow-sm inline-flex items-center justify-center ${machine.isRunning ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white active:bg-blue-700'}">
+                ${machine.isRunning ? 'Finish ✓' : (machine.finished ? 'Resume ▶' : 'Start ▶')}
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="toggleMachineMode('${machine.id}')"
+                class="bg-slate-100 p-0.5 h-8 rounded-lg inline-flex items-center border border-slate-200/70" title="Tap to switch Sets / Quick">
+                <span class="px-2 h-7 rounded-md text-[11px] font-extrabold transition inline-flex items-center justify-center ${machine.mode === 'sets' ? 'bg-blue-600 text-white' : 'text-slate-600'}">
+                  Sets
+                </span>
+                <span class="px-2 h-7 rounded-md text-[11px] font-extrabold transition inline-flex items-center justify-center ${machine.mode === 'quick' ? 'bg-blue-600 text-white' : 'text-slate-600'}">
+                  Quick
+                </span>
+              </button>
+              <button
+                type="button"
+                onclick="removeMachine('${machine.id}')"
+                class="w-8 h-8 rounded-lg bg-red-50 border border-red-200/80 text-red-600 active:bg-red-100 inline-flex items-center justify-center shrink-0"
+                title="Delete Machine"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Machine Name + Uniform h-8 rounded-lg Photo Buttons (Row 2) -->
+          <div class="flex items-center gap-1.5 mb-2">
+            <input
+              type="text"
+              placeholder="Machine name (optional)..."
+              value="${escapeHtml(machine.name)}"
+              oninput="updateMachineName('${machine.id}', this.value)"
+              class="flex-1 min-w-0 h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-slate-900 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <label class="cursor-pointer h-8 px-2.5 rounded-lg bg-blue-600 active:bg-blue-700 text-white font-extrabold text-[11px] inline-flex items-center justify-center gap-1 shrink-0 shadow-sm transition" title="Upload or take machine photo">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>${machine.photo ? 'Change' : 'Photo'}</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload('${machine.id}', this)" />
+            </label>
+            ${hasValidPhoto ? `
+              <button type="button" onclick="openMachinePhoto('${machine.id}')" class="w-8 h-8 rounded-lg bg-white/95 border border-slate-200 text-slate-700 text-sm font-bold inline-flex items-center justify-center shrink-0 shadow-sm" title="View Photo">🔍</button>
+              <button type="button" onclick="removePhoto('${machine.id}')" class="w-8 h-8 rounded-lg bg-red-50 border border-red-200 text-red-600 text-sm font-extrabold inline-flex items-center justify-center shrink-0 shadow-sm" title="Remove Photo">✕</button>
+            ` : ''}
+          </div>
+
+          <!-- Numbers Input Section -->
+          ${machine.mode === 'sets' ? `
+            <div class="grid grid-cols-12 gap-1.5 text-xs font-extrabold text-slate-700 text-center mb-1 px-0.5">
+              <div class="col-span-2">Set</div>
+              <div class="col-span-5">Weight (${appState.unit})</div>
+              <div class="col-span-4">Reps</div>
+              <div class="col-span-1"></div>
+            </div>
+            <div class="space-y-1.5">
+              ${setRowsHTML}
+            </div>
+            <button
+              type="button"
+              onclick="addSetRow('${machine.id}')"
+              class="mt-2 w-full h-9 rounded-lg bg-blue-50 active:bg-blue-100 border border-blue-200 text-blue-700 font-extrabold text-xs flex items-center justify-center gap-1 transition"
+            >
+              <span>+ Add Set</span>
+            </button>
+          ` : `
+            <div class="grid grid-cols-3 gap-1.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 text-center mb-1">Weight (${appState.unit})</label>
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  placeholder="0"
+                  value="${escapeHtml(machine.quickWeight)}"
+                  oninput="updateQuickField('${machine.id}', 'quickWeight', this.value)"
+                  class="w-full text-center font-extrabold py-1.5 px-1 rounded-xl bg-white border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 text-center mb-1">Sets</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="3"
+                  value="${escapeHtml(machine.quickSets)}"
+                  oninput="updateQuickField('${machine.id}', 'quickSets', this.value)"
+                  class="w-full text-center font-extrabold py-1.5 px-1 rounded-xl bg-white border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 text-center mb-1">Total Reps</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  placeholder="30"
+                  value="${escapeHtml(machine.quickTotalReps)}"
+                  oninput="updateQuickField('${machine.id}', 'quickTotalReps', this.value)"
+                  class="w-full text-center font-extrabold py-1.5 px-1 rounded-xl bg-white border border-slate-200 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+          `}
+
+          <!-- Live Heart Rate Waveform Graphic (Full Width) -->
+          <div id="hr-chart-wrap-${machine.id}" class="${hrList.length > 0 ? 'mt-2' : ''}">
+            ${renderPolarTelemetryHTML(machine, false)}
+          </div>
+
+          <!-- Optional AI Note -->
+          <div class="mt-2">
+            <input
+              type="text"
+              placeholder="Note for AI (optional): e.g., heavy, short rest..."
+              value="${escapeHtml(machine.note || '')}"
+              oninput="updateMachineNote('${machine.id}', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            />
+          </div>
+
+          <!-- Live Card Summary Footer -->
+          <div id="summary-badge-${machine.id}" class="mt-2 pt-1.5 border-t border-slate-200/70 flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-700">
+            <span>Sets: <strong class="text-blue-700">${stats.setsCount}</strong></span>
+            <span class="text-slate-300">|</span>
+            <span>Reps: <strong class="text-emerald-700">${stats.totalReps}</strong></span>
+            ${stats.maxWeight > 0 ? `<span class="text-slate-300">|</span><span>Max: <strong class="text-orange-600">${stats.maxWeight} ${appState.unit}</strong></span>` : ''}
+            ${stats.volume > 0 ? `<span class="text-slate-300">|</span><span>Vol: <strong class="text-indigo-700">${stats.volume.toLocaleString('en-US')}</strong></span>` : ''}
+          </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 4. PDF GENERATION & IPHONE SHARE SHEET (WhatsApp, Telegram, Files)
+    // =========================================================================
+    function buildReportElement() {
+      const titleText = appState.title.trim() ? appState.title.trim() : 'Gym Workout Report';
+      let dateObj = new Date();
+      if (appState.date && /^\d{4}-\d{2}-\d{2}$/.test(appState.date)) {
+        const [y, m, d] = appState.date.split('-').map(Number);
+        dateObj = new Date(y, m - 1, d);
+      }
+      const formattedDate = dateObj.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      const totalMachines = appState.machines.length;
+      let totalSets = 0;
+      let totalReps = 0;
+      let totalVolume = 0;
+      appState.machines.forEach(m => {
+        const st = getMachineStats(m);
+        totalSets += (m.mode === 'quick' ? st.setsCount : (st.activeSets || st.setsCount));
+        totalReps += st.totalReps;
+        totalVolume += st.volume;
+      });
+
+      const wrapper = document.createElement('div');
+      wrapper.dir = 'ltr';
+      wrapper.style.fontFamily = "'Cairo', sans-serif";
+      wrapper.style.backgroundColor = '#ffffff';
+      wrapper.style.color = '#0f172a';
+      wrapper.style.padding = '18px';
+      wrapper.style.width = '740px';
+
+      const machinesHtml = appState.machines.map((machine, index) => {
+        const stats = getMachineStats(machine);
+        const displayTitle = machine.name.trim() ? machine.name.trim() : `Machine #${index + 1}`;
+
+        let tableRows = '';
+        if (machine.mode === 'quick') {
+          tableRows = `
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #cbd5e1;padding:6px;">Weight (${appState.unit})</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">Sets</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">Total Reps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${machine.quickWeight ? machine.quickWeight + ' ' + appState.unit : '-'}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${machine.quickSets || '0'}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${machine.quickTotalReps || '0'}</td>
+              </tr>
+            </tbody>
+          `;
+        } else {
+          const validSets = machine.sets.filter(s => s.weight !== '' || s.reps !== '');
+          const rowsToPrint = validSets.length > 0 ? validSets : machine.sets;
+          tableRows = `
+            <thead>
+              <tr style="background:#f1f5f9;">
+                <th style="border:1px solid #cbd5e1;padding:6px;">Set</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">Weight (${appState.unit})</th>
+                <th style="border:1px solid #cbd5e1;padding:6px;">Reps</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsToPrint.map((s, idx) => `
+                <tr>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;">Set ${idx + 1}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${s.weight || '-'}</td>
+                  <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:700;">${s.reps || '-'}</td>
+                </tr>
+              `).join('')}
+              <tr style="background:#f8fafc;">
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:800;">Total</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:800;">${stats.maxWeight > 0 ? 'Max: ' + stats.maxWeight + ' ' + appState.unit : '-'}</td>
+                <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-weight:800;">${stats.totalReps} reps</td>
+              </tr>
+            </tbody>
+          `;
+        }
+
+        const elapsedStr = formatHMS(getMachineElapsedSec(machine));
+        const hrPdfHtml = renderPolarTelemetryHTML(machine, true);
+
+        return `
+          <div style="border:1.5px solid #cbd5e1;border-radius:12px;padding:12px;margin-bottom:14px;page-break-inside:avoid;display:flex;gap:16px;align-items:stretch;">
+            ${machine.photo ? `
+              <div style="width:240px;min-height:200px;max-height:260px;flex-shrink:0;border-radius:10px;overflow:hidden;border:1px solid #cbd5e1;background:#f8fafc;display:flex;align-items:center;justify-content:center;">
+                <img src="${machine.photo}" style="width:100%;height:100%;max-height:260px;object-fit:contain;display:block;" />
+              </div>
+            ` : ''}
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+                <h3 style="margin:0;font-size:16px;font-weight:800;color:#0f172a;">${index + 1}. ${escapeHtml(displayTitle)}</h3>
+                <span style="font-size:11px;font-weight:700;background:#f1f5f9;padding:3px 8px;border-radius:6px;border:1px solid #cbd5e1;">
+                  ⏱️ ${elapsedStr} | Sets: ${stats.setsCount} | Reps: ${stats.totalReps}${stats.volume > 0 ? ` | Vol: ${stats.volume.toLocaleString('en-US')} ${appState.unit}` : ''}
+                </span>
+              </div>
+              <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                ${tableRows}
+              </table>
+              ${hrPdfHtml}
+              ${machine.note && machine.note.trim() ? `<p style="margin:8px 0 0;font-size:12px;color:#334155;background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;"><strong>Note:</strong> ${escapeHtml(machine.note.trim())}</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <div style="border-bottom:2px solid #1e293b;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <h1 style="margin:0;font-size:20px;font-weight:800;color:#0f172a;">${escapeHtml(titleText)}</h1>
+            <p style="margin:3px 0 0;font-size:12px;color:#475569;">Date: ${formattedDate}</p>
+          </div>
+          <div style="background:#f1f5f9;padding:6px 12px;border-radius:10px;border:1px solid #cbd5e1;text-align:center;">
+            <div style="font-size:10px;color:#64748b;font-weight:700;">Workout Summary</div>
+            <div style="font-size:12px;font-weight:800;color:#0f172a;margin-top:2px;">${totalMachines} Machines • ${totalSets} Sets • ${totalReps} Reps • Vol ${totalVolume.toLocaleString('en-US')} ${appState.unit}</div>
+          </div>
+        </div>
+        ${machinesHtml}
+      `;
+
+      const safeFilename = `${titleText.replace(/[^a-zA-Z0-9_-]/g, '_')}_${appState.date || 'workout'}.pdf`;
+      return { wrapper, filename: safeFilename };
+    }
+
+    function downloadPdfBlob(pdfBlob, filename) {
+      const blobUrl = URL.createObjectURL(pdfBlob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      showToast('PDF downloaded ✓', '📥');
+    }
+
+    async function waitForImages(container) {
+      const imgs = Array.from(container.querySelectorAll('img'));
+      await Promise.all(imgs.map(img => {
+        if (img.complete && img.naturalWidth > 0) {
+          return img.decode ? img.decode().catch(() => { }) : Promise.resolve();
+        }
+        return new Promise((resolve) => {
+          img.onload = () => (img.decode ? img.decode().catch(() => { }).finally(resolve) : resolve());
+          img.onerror = resolve;
+        });
+      }));
+    }
+
+    async function generateAndSharePDF(mode = 'auto') {
+      const btn = document.getElementById('btn-share-pdf');
+      const btnText = document.getElementById('btn-share-text');
+      const originalText = btnText ? btnText.textContent : '';
+      if (btn) btn.disabled = true;
+      if (btnText) btnText.textContent = 'Preparing PDF...';
+      showToast('Preparing PDF...', '📄');
+      persistAllData();
+
+      let host = null;
+      try {
+        if (typeof html2pdf === 'undefined') {
+          await printFallback();
+          return;
+        }
+
+        const report = buildReportElement();
+        const wrapper = report.wrapper;
+        const filename = report.filename;
+
+        host = document.createElement('div');
+        host.id = 'pdf-host';
+        host.style.position = 'fixed';
+        host.style.top = '0';
+        host.style.left = '0';
+        host.style.width = '0';
+        host.style.height = '0';
+        host.style.overflow = 'hidden';
+        host.style.pointerEvents = 'none';
+        host.appendChild(wrapper);
+        document.body.appendChild(host);
+
+        await waitForImages(wrapper);
+
+        const opt = {
+          margin: 8,
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.92 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            logging: false,
+            scrollX: 0,
+            scrollY: 0,
+            windowWidth: 780,
+            backgroundColor: '#ffffff',
+            onclone: (clonedDoc) => {
+              Array.from(clonedDoc.body.children).forEach(ch => {
+                if (ch.id !== 'pdf-host') ch.style.display = 'none';
+              });
+              const clonedHost = clonedDoc.getElementById('pdf-host');
+              if (clonedHost) {
+                clonedHost.style.position = 'static';
+                clonedHost.style.width = '740px';
+                clonedHost.style.height = 'auto';
+                clonedHost.style.overflow = 'visible';
+              }
+            }
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        // Generate PDF Blob with all data, images, and numbers
+        const pdfBlob = await html2pdf().set(opt).from(wrapper).outputPdf('blob');
+
+        if (mode === 'download') {
+          downloadPdfBlob(pdfBlob, filename);
+          return;
+        }
+
+        const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+        // Try Native iPhone Share Sheet first, fallback to direct PDF download if share fails/unsupported
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          try {
+            await navigator.share({
+              files: [pdfFile],
+              title: appState.title || 'Gym Log Workout',
+              text: 'Gym Workout PDF Report'
+            });
+            showToast('PDF shared/saved ✓', '📤');
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') {
+              showToast('Share cancelled', 'ℹ️');
+            } else {
+              downloadPdfBlob(pdfBlob, filename);
+            }
+          }
+        } else {
+          downloadPdfBlob(pdfBlob, filename);
+        }
+      } catch (err) {
+        console.error('PDF generation error:', err);
+        await printFallback();
+      } finally {
+        if (host && host.parentNode) {
+          host.parentNode.removeChild(host);
+        }
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = originalText;
+      }
+    }
+
+    async function printFallback() {
+      persistAllData();
+      const printRoot = document.getElementById('print-report');
+      if (printRoot) {
+        const { wrapper } = buildReportElement();
+        wrapper.style.width = '100%';
+        wrapper.style.padding = '0';
+        printRoot.innerHTML = '';
+        printRoot.appendChild(wrapper);
+        await waitForImages(printRoot);
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+      window.print();
+    }
+
+    // =========================================================================
+    // 4B. WORKOUT HISTORY ARCHIVE (Keep All Days Safely)
+    // =========================================================================
+    function saveCurrentToHistory() {
+      persistAllData();
+      const snapshot = JSON.parse(JSON.stringify(appState));
+      snapshot.historyId = uid();
+      snapshot.savedAt = Date.now();
+      workoutHistory.unshift(snapshot);
+      persistHistory();
+      showToast('Workout saved to History ✓', '📅');
+      if (activeTab === 'profile') renderProfileTab();
+    }
+
+    function openHistoryModal() {
+      renderHistoryList();
+      const modal = document.getElementById('history-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById('history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderHistoryList() {
+      const listEl = document.getElementById('history-list');
+      if (!listEl) return;
+      if (workoutHistory.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-8 text-xs font-bold text-slate-400">No saved workouts yet.<br/>Use "Save Today to History" in Settings.</div>';
+        return;
+      }
+
+      listEl.innerHTML = workoutHistory.map((item) => {
+        const title = (item.title && item.title.trim()) ? item.title.trim() : 'Untitled Workout';
+        const machinesCount = Array.isArray(item.machines) ? item.machines.length : 0;
+        let vol = 0;
+        (item.machines || []).forEach(m => { vol += getMachineStats(m).volume; });
+        return `
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h4 class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(title)}</h4>
+              <p class="text-[11px] font-semibold text-slate-500 mt-0.5">${escapeHtml(item.date || '')} • ${machinesCount} machines${vol > 0 ? ` • Vol ${vol.toLocaleString('en-US')} ${normalizeUnit(item.unit)}` : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="loadHistoryItem('${item.historyId}')"
+                class="px-2.5 py-1.5 rounded-xl bg-blue-600 active:bg-blue-700 text-white font-bold text-[11px]">
+                Open
+              </button>
+              <button type="button" onclick="deleteHistoryItem('${item.historyId}')"
+                class="p-1.5 rounded-xl bg-red-50 active:bg-red-100 text-red-600 font-bold text-xs" title="Delete">
+                🗑️
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadHistoryItem(historyId) {
+      const item = workoutHistory.find(x => x.historyId === historyId);
+      if (!item) return;
+      appState = {
+        title: item.title || '',
+        date: item.date || new Date().toISOString().split('T')[0],
+        unit: normalizeUnit(item.unit),
+        updatedAt: Date.now(),
+        machines: JSON.parse(JSON.stringify(item.machines || [createEmptyMachine()]))
+      };
+      persistAllData();
+      syncHeaderUI();
+      renderMachines();
+      updateGlobalStats();
+      closeHistoryModal();
+      switchTab('log');
+      showToast('Workout loaded from History ✓', '📂');
+    }
+
+    function deleteHistoryItem(historyId) {
+      workoutHistory = workoutHistory.filter(x => x.historyId !== historyId);
+      persistHistory();
+      renderHistoryList();
+      showToast('Deleted from History', '🗑️');
+    }
+
+    // =========================================================================
+    // 5. JSON BACKUP & RESTORE (Extra Safety Net)
+    // =========================================================================
+    function exportBackupFile() {
+      try {
+        const jsonStr = JSON.stringify(appState);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gym_backup_${appState.date || 'data'}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast('Backup saved with photos ✓', '💾');
+      } catch (e) {
+        showToast('Could not export backup', '⚠️');
+      }
+    }
+
+    function importBackupFile(inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.machines)) {
+            const safeMachines = parsed.machines.map(m => ({
+              ...createEmptyMachine(),
+              id: sanitizeId(m.id),
+              name: typeof m.name === 'string' ? m.name.slice(0, 120) : '',
+              note: typeof m.note === 'string' ? m.note.slice(0, 400) : '',
+              photo: isValidImageDataUrl(m.photo) ? m.photo : null,
+              mode: m.mode === 'quick' ? 'quick' : 'sets',
+              quickWeight: m.quickWeight != null ? String(m.quickWeight) : '',
+              quickSets: m.quickSets != null ? String(m.quickSets) : '3',
+              quickTotalReps: m.quickTotalReps != null ? String(m.quickTotalReps) : '',
+              elapsedSec: Number(m.elapsedSec) || 0,
+              finished: Boolean(m.finished),
+              isRunning: false,
+              startedAt: null,
+              heartRates: Array.isArray(m.heartRates) ? m.heartRates.map(h => ({
+                id: sanitizeId(h.id),
+                bpm: Number(h.bpm) || 0,
+                rrMs: Number(h.rrMs) || null,
+                tSec: Number(h.tSec) || 0
+              })).filter(h => h.bpm >= 30 && h.bpm <= 240) : [],
+              sets: Array.isArray(m.sets) && m.sets.length > 0 ? m.sets.map(s => ({
+                id: sanitizeId(s.id),
+                weight: s.weight != null ? String(s.weight) : '',
+                reps: s.reps != null ? String(s.reps) : ''
+              })) : createEmptyMachine().sets
+            }));
+            appState = {
+              title: typeof parsed.title === 'string' ? parsed.title.slice(0, 120) : '',
+              date: typeof parsed.date === 'string' ? parsed.date : new Date().toISOString().split('T')[0],
+              unit: normalizeUnit(parsed.unit),
+              updatedAt: Date.now(),
+              machines: safeMachines
+            };
+            persistAllData();
+            syncHeaderUI();
+            renderMachines();
+          } else {
+            showError('Invalid backup file format');
+          }
+        } catch (err) {
+          showError('Error reading backup file');
+        }
+        inputEl.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // 6. RESET CONFIRMATION & TOAST
+    // =========================================================================
+    function confirmResetWorkout() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      document.getElementById('modal-cancel').onclick = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('modal-confirm').onclick = () => {
+        appState = {
+          title: '',
+          date: new Date().toISOString().split('T')[0],
+          unit: appState.unit,
+          machines: [createEmptyMachine()]
+        };
+        persistAllData();
+        syncHeaderUI();
+        renderMachines();
+        updateGlobalStats();
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        switchTab('log');
+        showToast('Started new workout', '✨');
+      };
+    }
+
+    // =========================================================================
+    // 7. MULTI-TAB NAVIGATION & PAGE RENDERERS
+    // =========================================================================
+    let activeTab = 'log';
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const label = btn.querySelector('span:last-child');
+        const isCurrent = btn.id === `nav-${tabName}`;
+        if (isCurrent) {
+          btn.classList.remove('text-slate-500');
+          btn.classList.add('text-blue-600', 'bg-blue-50');
+          if (label) { label.classList.remove('font-bold'); label.classList.add('font-extrabold'); }
+        } else {
+          btn.classList.remove('text-blue-600', 'bg-blue-50');
+          btn.classList.add('text-slate-500');
+          if (label) { label.classList.remove('font-extrabold'); label.classList.add('font-bold'); }
+        }
+      });
+
+      if (tabName === 'home') renderHomeTab();
+      else if (tabName === 'exercises') renderExercisesTab();
+      else if (tabName === 'stats') renderStatsTab();
+      else if (tabName === 'profile') renderProfileTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderHomeTab() {
+      const el = document.getElementById('tab-home');
+      if (!el) return;
+      let vol = 0, reps = 0;
+      appState.machines.forEach(m => {
+        const st = getMachineStats(m);
+        vol += st.volume;
+        reps += st.totalReps;
+      });
+      const title = appState.title.trim() || "Today's Workout";
+      const recentHtml = workoutHistory.slice(0, 4).map(h => `
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(h.title || 'Untitled Workout')}</p>
+            <p class="text-[10px] font-semibold text-slate-500">${escapeHtml(h.date || '')} • ${(h.machines || []).length} machines</p>
+          </div>
+          <button type="button" onclick="loadHistoryItem('${h.historyId}'); switchTab('log');"
+            class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-[11px] shrink-0">Open</button>
+        </div>
+      `).join('');
+
+      el.innerHTML = `
+        <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-4 text-white shadow-md shadow-blue-600/20">
+          <p class="text-[11px] font-bold text-blue-100">Welcome to Gym Log</p>
+          <h2 class="text-lg font-extrabold mt-0.5">${escapeHtml(title)}</h2>
+          <p class="text-xs text-blue-100 mt-1">${appState.machines.length} machines • ${reps} reps • Vol ${vol.toLocaleString('en-US')} ${appState.unit}</p>
+          <div class="mt-3.5 flex gap-2">
+            <button type="button" onclick="switchTab('log')"
+              class="flex-1 py-2.5 px-3 rounded-xl bg-white text-blue-700 font-extrabold text-xs shadow-xs active:scale-[0.99] transition">
+              Resume Workout 🏋️
+            </button>
+            <button type="button" onclick="generateAndSharePDF()"
+              class="py-2.5 px-3 rounded-xl bg-white/15 border border-white/25 text-white font-bold text-xs active:bg-white/25 transition">
+              Export PDF
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white/95 rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-extrabold text-slate-900">Recent Saved Workouts</h3>
+            <button type="button" onclick="openHistoryModal()" class="text-[11px] font-bold text-blue-600">View All</button>
+          </div>
+          <div class="space-y-2">
+            ${recentHtml || '<p class="text-xs text-slate-400 font-semibold text-center py-4">No saved workouts yet. Save your day from Settings.</p>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function addMachineFromLibrary(name, photo) {
+      stopAllRunningTimers();
+      const m = createEmptyMachine();
+      m.name = name || '';
+      m.photo = isValidImageDataUrl(photo) ? photo : null;
+      m.startedAt = Date.now();
+      m.isRunning = true;
+      bleLastSavedAt = 0;
+      appState.machines.push(m);
+      persistAllData();
+      renderMachines();
+      switchTab('log');
+    }
+
+    function renderExercisesTab() {
+      const el = document.getElementById('tab-exercises');
+      if (!el) return;
+      const seen = new Map();
+      const targetUnit = normalizeUnit(appState.unit);
+      const allSources = [appState, ...workoutHistory];
+      allSources.forEach(sess => {
+        const sessUnit = normalizeUnit(sess.unit);
+        (sess.machines || []).forEach(m => {
+          const st = getMachineStats(m);
+          const normMax = st.maxWeight > 0 ? convertWeightValue(st.maxWeight, sessUnit, targetUnit) : 0;
+          const normVol = st.volume > 0 ? Math.round(convertWeightValue(st.volume, sessUnit, targetUnit)) : 0;
+          const key = (m.name && m.name.trim()) ? m.name.trim() : m.id;
+          const safePhoto = isValidImageDataUrl(m.photo) ? m.photo : null;
+          if (!m.name && !safePhoto && st.totalReps === 0) return;
+          const prev = seen.get(key);
+          if (!prev) {
+            seen.set(key, { name: m.name || 'Photographed Machine', photo: safePhoto, maxWeight: normMax, volume: normVol });
+          } else {
+            prev.photo = prev.photo || safePhoto;
+            if (normMax > prev.maxWeight) prev.maxWeight = normMax;
+            if (normVol > prev.volume) prev.volume = normVol;
+          }
+        });
+      });
+
+      const items = Array.from(seen.values());
+      el.innerHTML = `
+        <div class="bg-white/95 rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <h2 class="text-sm font-extrabold text-slate-900">Your Machines Library (${items.length})</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Machines & photos you trained on — tap Add to use in today’s workout.</p>
+        </div>
+        <div class="space-y-2.5">
+          ${items.length ? items.map((item, idx) => `
+            <div class="bg-white/95 rounded-2xl p-3 shadow-sm border border-slate-200/80 flex items-center gap-3">
+              ${item.photo
+          ? `<img src="${item.photo}" data-lib-photo="${idx}" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0 cursor-pointer" />`
+          : `<div class="w-16 h-16 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl shrink-0">🏋️</div>`}
+              <div class="flex-1 min-w-0">
+                <h3 class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(item.name)}</h3>
+                <p class="text-[11px] font-semibold text-slate-500 mt-0.5">
+                  Max: <strong class="text-orange-600">${item.maxWeight} ${targetUnit}</strong> • Best Vol: <strong class="text-indigo-700">${item.volume.toLocaleString('en-US')}</strong>
+                </p>
+              </div>
+              <button type="button" data-lib-add="${idx}"
+                class="px-3 py-2 rounded-lg bg-blue-600 active:bg-blue-700 text-white font-bold text-[11px] shrink-0">
+                + Add
+              </button>
+            </div>
+          `).join('') : '<div class="bg-white/95 rounded-2xl p-6 text-center text-xs font-bold text-slate-400 border border-slate-200/80">No machines logged yet. Add a machine or photo in Workout to see it here.</div>'}
+        </div>
+      `;
+      el.onclick = (e) => {
+        const photoEl = e.target.closest('[data-lib-photo]');
+        if (photoEl) {
+          const it = items[Number(photoEl.dataset.libPhoto)];
+          if (it && it.photo) openImageModal(it.photo);
+          return;
+        }
+        const addBtn = e.target.closest('[data-lib-add]');
+        if (addBtn) {
+          const it = items[Number(addBtn.dataset.libAdd)];
+          if (it) addMachineFromLibrary(it.name === 'Photographed Machine' ? '' : it.name, it.photo);
+        }
+      };
+    }
+
+    function renderStatsTab() {
+      const el = document.getElementById('tab-stats');
+      if (!el) return;
+
+      const targetUnit = normalizeUnit(appState.unit);
+      let todaySets = 0, todayReps = 0, todayVol = 0, todaySec = 0;
+      appState.machines.forEach(m => {
+        const st = getMachineStats(m);
+        todaySets += st.setsCount;
+        todayReps += st.totalReps;
+        todayVol += st.volume;
+        todaySec += getMachineElapsedSec(m);
+      });
+
+      const sessions = [appState, ...workoutHistory];
+      let totalVol = 0;
+      const machinePrs = new Map();
+      sessions.forEach(s => {
+        const sessUnit = normalizeUnit(s.unit);
+        (s.machines || []).forEach(m => {
+          const st = getMachineStats(m);
+          totalVol += Math.round(convertWeightValue(st.volume, sessUnit, targetUnit));
+          if (m.name && m.name.trim() && st.maxWeight > 0) {
+            const k = m.name.trim();
+            const normMax = convertWeightValue(st.maxWeight, sessUnit, targetUnit);
+            machinePrs.set(k, Math.max(machinePrs.get(k) || 0, normMax));
+          }
+        });
+      });
+      const prsHtml = Array.from(machinePrs.entries()).slice(0, 6).map(([name, w]) => `
+        <div class="flex items-center justify-between py-2 border-b border-slate-100 last:border-0 text-xs">
+          <span class="font-bold text-slate-800 truncate">${escapeHtml(name)}</span>
+          <span class="font-extrabold text-orange-600 shrink-0">${w} ${appState.unit}</span>
+        </div>
+      `).join('');
+
+      el.innerHTML = `
+        <div class="bg-white/95 rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-extrabold text-slate-900">Today's Summary</h3>
+            <span class="text-[11px] font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">⏱️ ${formatHMS(todaySec)}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="bg-blue-50/90 border border-blue-100 rounded-xl py-2.5 px-1">
+              <span class="text-base font-extrabold text-blue-700 leading-none">${appState.machines.length}</span>
+              <span class="block text-[10px] font-bold text-slate-500 mt-1">Machines</span>
+            </div>
+            <div class="bg-orange-50/90 border border-orange-100 rounded-xl py-2.5 px-1">
+              <span class="text-base font-extrabold text-orange-600 leading-none">${todaySets}</span>
+              <span class="block text-[10px] font-bold text-slate-500 mt-1">Sets</span>
+            </div>
+            <div class="bg-emerald-50/90 border border-emerald-100 rounded-xl py-2.5 px-1">
+              <span class="text-base font-extrabold text-emerald-700 leading-none">${todayReps}</span>
+              <span class="block text-[10px] font-bold text-slate-500 mt-1">Reps</span>
+            </div>
+            <div class="bg-purple-50/90 border border-purple-100 rounded-xl py-2.5 px-1">
+              <span class="text-base font-extrabold text-purple-700 leading-none">${todayVol.toLocaleString('en-US')}</span>
+              <span class="block text-[10px] font-bold text-slate-500 mt-1">Volume</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-white/95 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 text-center">
+            <span class="text-2xl font-extrabold text-blue-700">${workoutHistory.length + 1}</span>
+            <span class="block text-[11px] font-bold text-slate-500 mt-1">Total Sessions</span>
+          </div>
+          <div class="bg-white/95 rounded-2xl p-3.5 shadow-sm border border-slate-200/80 text-center">
+            <span class="text-2xl font-extrabold text-purple-700">${totalVol.toLocaleString('en-US')}</span>
+            <span class="block text-[11px] font-bold text-slate-500 mt-1">Total Volume (${appState.unit})</span>
+          </div>
+        </div>
+
+        <div class="bg-white/95 rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+          <h3 class="text-xs font-extrabold text-slate-900 mb-2">Personal Records (Max Weight)</h3>
+          ${prsHtml || '<p class="text-xs text-slate-400 font-semibold text-center py-3">Enter machine names and weights to track your personal records.</p>'}
+        </div>
+      `;
+    }
+
+    function exportAllHistoryForAI() {
+      try {
+        const stripPhotos = (sess) => ({
+          ...sess,
+          machines: (sess.machines || []).map(({ photo, ...rest }) => ({ ...rest, hasPhoto: Boolean(photo) }))
+        });
+        const bundle = {
+          exportedAt: new Date().toISOString(),
+          currentWorkout: stripPhotos(appState),
+          history: workoutHistory.map(stripPhotos)
+        };
+        const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gym_ai_summary_${appState.date || 'export'}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+      } catch (e) {
+        showError('Could not export AI summary file');
+      }
+    }
+
+    function makeSampleMachineImage(label, bgHex, accentHex) {
+      const c = document.createElement('canvas');
+      c.width = 480;
+      c.height = 360;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 480, 360);
+      grad.addColorStop(0, bgHex);
+      grad.addColorStop(1, accentHex);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 480, 360);
+
+      // Stylized gym machine silhouette
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.strokeRect(120, 70, 240, 200);
+      ctx.beginPath();
+      ctx.moveTo(160, 170);
+      ctx.lineTo(320, 170);
+      ctx.moveTo(180, 130);
+      ctx.lineTo(180, 210);
+      ctx.moveTo(300, 130);
+      ctx.lineTo(300, 210);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 240, 318);
+      return c.toDataURL('image/jpeg', 0.85);
+    }
+
+    function loadTestWorkoutData() {
+      appState = {
+        title: 'Upper Body Strength (Sample)',
+        date: new Date().toISOString().split('T')[0],
+        unit: normalizeUnit(appState.unit),
+        updatedAt: Date.now(),
+        machines: [
+          {
+            id: uid(),
+            name: 'Chest Press Machine',
+            note: 'Controlled eccentric, felt strong on set 3',
+            photo: makeSampleMachineImage('CHEST PRESS', '#1d4ed8', '#4338ca'),
+            mode: 'sets',
+            quickWeight: '',
+            quickSets: '3',
+            quickTotalReps: '',
+            startedAt: null,
+            elapsedSec: 402,
+            isRunning: false,
+            finished: true,
+            heartRates: [
+              { id: uid(), bpm: 98, rrMs: 612, tSec: 15 },
+              { id: uid(), bpm: 118, rrMs: 508, tSec: 95 },
+              { id: uid(), bpm: 134, rrMs: 448, tSec: 185 },
+              { id: uid(), bpm: 146, rrMs: 411, tSec: 280 },
+              { id: uid(), bpm: 120, rrMs: 484, tSec: 390 }
+            ],
+            sets: [
+              { id: uid(), weight: '90', reps: '12' },
+              { id: uid(), weight: '110', reps: '10' },
+              { id: uid(), weight: '125', reps: '8' }
+            ]
+          },
+          {
+            id: uid(),
+            name: 'Lat Pulldown',
+            note: 'Wide grip, full stretch at top',
+            photo: makeSampleMachineImage('LAT PULLDOWN', '#0f766e', '#0369a1'),
+            mode: 'sets',
+            quickWeight: '',
+            quickSets: '3',
+            quickTotalReps: '',
+            startedAt: null,
+            elapsedSec: 318,
+            isRunning: false,
+            finished: true,
+            heartRates: [
+              { id: uid(), bpm: 105, rrMs: 571, tSec: 20 },
+              { id: uid(), bpm: 126, rrMs: 476, tSec: 110 },
+              { id: uid(), bpm: 139, rrMs: 432, tSec: 220 },
+              { id: uid(), bpm: 121, rrMs: 496, tSec: 310 }
+            ],
+            sets: [
+              { id: uid(), weight: '100', reps: '12' },
+              { id: uid(), weight: '115', reps: '10' },
+              { id: uid(), weight: '120', reps: '9' }
+            ]
+          }
+        ]
+      };
+      persistAllData();
+      syncHeaderUI();
+      renderMachines();
+      updateGlobalStats();
+      switchTab('log');
+      showToast('Sample test workout loaded ✓', '🧪');
+    }
+
+    function renderProfileTab() {
+      const el = document.getElementById('tab-profile');
+      if (!el) return;
+      el.innerHTML = `
+        <!-- Export, Save & Print Actions -->
+        <div class="bg-white/95 rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">Settings & Actions</h2>
+              <p class="text-[11px] text-slate-500">Saved workouts: <strong>${workoutHistory.length}</strong> • Unit: <strong>${appState.unit}</strong></p>
+            </div>
+            <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center text-base shadow-xs">⚙️</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="generateAndSharePDF('download')"
+              class="w-full py-2.5 px-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-xs flex items-center justify-between shadow-xs">
+              <span>Save PDF File to Device</span>
+              <span>📥</span>
+            </button>
+
+            <button type="button" id="btn-share-pdf" onclick="generateAndSharePDF('share')"
+              class="w-full py-2.5 px-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 font-extrabold text-xs flex items-center justify-between">
+              <span id="btn-share-text">Share PDF (WhatsApp / Files)</span>
+              <span>📤</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="saveCurrentToHistory()"
+                class="py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-extrabold text-xs flex items-center justify-center gap-1.5">
+                <span>Save Today</span>
+                <span>✓</span>
+              </button>
+              <button type="button" onclick="printFallback()"
+                class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5">
+                <span>Print Report</span>
+                <span>🖨️</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="openHistoryModal()"
+              class="w-full py-2.5 px-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold text-xs flex items-center justify-between">
+              <span>Saved Workout History (${workoutHistory.length})</span>
+              <span>📅</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chest Strap BLE & Weight Unit Settings -->
+        <div class="bg-white/95 rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-slate-900">❤️ Chest Strap (Web Bluetooth)</h3>
+              <p id="settings-ble-status" class="text-[11px] text-slate-500 mt-0.5">Not connected</p>
+            </div>
+            <button type="button" id="settings-ble-btn" onclick="toggleBleHeartRate()"
+              class="px-3 py-1.5 rounded-xl bg-rose-600 active:bg-rose-700 text-white font-extrabold text-xs shrink-0">
+              Connect Strap
+            </button>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100">
+            <label class="block text-[11px] font-extrabold text-slate-600 mb-1.5">Default Weight Unit</label>
+            <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200/80">
+              <button type="button" id="unit-lbs" onclick="setGlobalUnit('lbs')"
+                class="flex-1 py-2 rounded-xl text-xs font-extrabold transition">
+                Pounds (lbs)
+              </button>
+              <button type="button" id="unit-kg" onclick="setGlobalUnit('kg')"
+                class="flex-1 py-2 rounded-xl text-xs font-bold transition">
+                Kilograms (kg)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Backups, Test Data & Reset -->
+        <div class="bg-white/95 rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-900 mb-1">Data, Testing & Backups</h3>
+          <button type="button" onclick="loadTestWorkoutData()"
+            class="w-full py-2.5 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-extrabold text-xs flex items-center justify-between">
+            <span>Load Sample / Test Workout Data</span>
+            <span>🧪</span>
+          </button>
+          <button type="button" onclick="toggleMockH10()"
+            class="w-full py-2.5 px-3 rounded-xl ${mockH10Timer ? 'bg-rose-600 text-white' : 'bg-rose-50 border border-rose-200 text-rose-700'} font-extrabold text-xs flex items-center justify-between">
+            <span>${mockH10Timer ? 'Stop Polar H10 Simulation' : 'Simulate Live Polar H10 Stream'}</span>
+            <span>❤️</span>
+          </button>
+          <button type="button" onclick="exportAllHistoryForAI()"
+            class="w-full py-2.5 px-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-extrabold text-xs flex items-center justify-between">
+            <span>Export Text Summary for AI (.json)</span>
+            <span>🤖</span>
+          </button>
+          <button type="button" onclick="exportBackupFile()"
+            class="w-full py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-between">
+            <span>Save Today's Backup (.json)</span>
+            <span>💾</span>
+          </button>
+          <label class="cursor-pointer w-full py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs flex items-center justify-between">
+            <span>Restore Backup (.json)</span>
+            <span>📂</span>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupFile(this)" />
+          </label>
+          <button type="button" onclick="confirmResetWorkout()"
+            class="w-full py-2.5 px-3 rounded-xl bg-red-50 border border-red-200 text-red-600 font-extrabold text-xs flex items-center justify-between mt-1">
+            <span>Clear & Start New Workout</span>
+            <span>🗑️</span>
+          </button>
+        </div>
+
+        <div class="bg-amber-50/90 rounded-2xl p-3.5 border border-amber-200/80 text-xs text-amber-900 space-y-1">
+          <p class="font-extrabold">💡 Tip for iPhone 13:</p>
+          <p class="text-[11px] leading-relaxed">Tap Share in Safari → <strong>Add to Home Screen</strong> to keep your workouts and photos permanently saved. For Web Bluetooth chest straps on iOS, open this page in <strong>Bluefy</strong>.</p>
+        </div>
+      `;
+      updateUnitButtonsUI();
+      updateBleHeaderUI();
+    }
+
+    let errorTimer = null;
+    function showError(msg) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = '⚠️';
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(errorTimer);
+      errorTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3200);
+    }
+
+    function showToast() {
+      // Routine action pop-ups disabled per user preference; use showError() for failures
+    }
+  </script>
+</body>
+
+</html>
