@@ -24,14 +24,10 @@ html[data-theme=dark]{color-scheme:dark;--bg:#111b16;--paper:#19281f;--ink:#edf4
 
 html[data-theme=dark] details{background:var(--paper);border-color:var(--line)}
 
-/* Give artwork its own dimensions: percentage heights inside aspect-ratio
-   buttons are not consistently resolved by mobile browsers. */
-.machine-button>.tile-art{height:auto;aspect-ratio:442 / 402}
-.machine-button>.custom-tile{position:relative}
+/* A real image and padding-based viewport avoid mobile Safari sprite and
+   percentage-height rendering differences. No image is a CSS background. */
+.machine-button>.tile-art,.mini-art>.tile-art{display:block;position:relative;width:100%;height:0;padding:0 0 90.95022624%;aspect-ratio:auto;background:none;clip-path:none;border-radius:12.5%;overflow:hidden}
+.tile-art>.machine-sheet{position:absolute;display:block;width:342.08144796%;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;object-fit:fill;pointer-events:none}
 .machine-button>.custom-tile>.custom-machine-art{position:absolute;inset:0}
-.custom-machine-art>.icon{height:52%;aspect-ratio:1 / 1;flex-shrink:0}
+.custom-machine-art>.icon{width:52%;height:52%;flex-shrink:0}
 .mini-art .custom-machine-art>.icon{width:26px;height:26px}
-.mini-art>.tile-art{height:auto;aspect-ratio:442 / 402}
-@supports not (aspect-ratio:1 / 1){
- .machine-button>.tile-art,.mini-art>.tile-art{height:0;padding-bottom:90.95022624%}
-}

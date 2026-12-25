@@ -60,7 +60,10 @@ const svg=(key,large=false)=>`<svg class="icon${large?' large':''}" aria-hidden=
 function art(m,mini=false){
  const item=definition(m);
  if(item.customIcon)return `<span class="${mini?'mini-art':'tile-art custom-tile'}" aria-hidden="true"><span class="custom-machine-art" style="--tile-color:${item.color}">${svg(item.customIcon,true)}<span class="custom-tile-label">${esc(item.name)}</span></span></span>`;
- const [x,y]=item.tile;return `<span class="${mini?'mini-art':'tile-art'}" aria-hidden="true"${mini?'':' style="--sprite-x:'+x/1070*100+'%;--sprite-y:'+y/2286*100+'%;"'}>${mini?`<span class="tile-art" style="--sprite-x:${x/1070*100}%;--sprite-y:${y/2286*100}%;"></span>`:''}</span>`;
+ const [x,y]=item.tile;
+ const image=`<img class="machine-sheet" src="assets/machines.png?v=iphone-icons-3" width="1512" height="2688" alt="" decoding="async" style="left:${-x/442*100}%;top:${-y/402*100}%">`;
+ const tile=`<span class="tile-art image-tile">${image}</span>`;
+ return mini?`<span class="mini-art" aria-hidden="true">${tile}</span>`:`<span class="tile-art image-tile" aria-hidden="true">${image}</span>`;
 }
 const startingWeights={legpress:100,chestpress:40,latpulldown:80,shoulderpress:40,row:50,legcurl:50,legextension:50,hipabductor:70,hipadductor:50,pecfly:40,reardelt:40,overhead:30,tricepspress:70,bicepscurl:20,backextension:60};
 const weightAliases={abduction:'hipabductor',abductor:'hipabductor',pushoutside:'hipabductor',adduction:'hipadductor',adductor:'hipadductor',pushtoclose:'hipadductor',peacefly:'pecfly',pecdeck:'pecfly',reardeltoid:'reardelt'};
