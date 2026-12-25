@@ -9,8 +9,8 @@
 <script>
 try{const mode=localStorage.getItem(/\/app(?:\/|$)/.test(location.pathname)?'gym_log_app_theme':'gym_log_theme')||'light';document.documentElement.dataset.theme=mode==='dark'||(mode==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}catch{}
 </script>
-<link rel="preload" as="image" href="assets/machines.png?v=iphone-icons-3">
-<link rel="stylesheet" href="style.css?v=layout-13">
+<link rel="preload" as="image" href="assets/machines.png?v=safari-icons-4">
+<link rel="stylesheet" href="style.css?v=layout-14">
 </head>
 <body>
 <main id="app"><p role="status">Opening your workout…</p></main>
@@ -35,7 +35,7 @@ try{const mode=localStorage.getItem(/\/app(?:\/|$)/.test(location.pathname)?'gym
 <dialog id="copy-report-dialog" class="delete-dialog" aria-labelledby="copy-report-title">
 <div class="delete-dialog-content"><h2 id="copy-report-title">Copy workout report</h2><p>Automatic copying is unavailable here. Select the text below and use your phone’s Copy command.</p><textarea id="copy-report-text" rows="10" readonly aria-label="Workout report text"></textarea><div class="dialog-actions section-space"><button type="button" class="button secondary" data-action="select-report-text">Select all</button><button type="button" class="button primary" data-action="close-copy-report">Close</button></div></div>
 </dialog>
-<script src="timing.js?v=layout-13"></script>
-<script src="app.js?v=layout-13"></script>
+<script src="timing.js?v=layout-14"></script>
+<script src="app.js?v=layout-14"></script>
 </body>
 </html>

@@ -59,11 +59,16 @@ const isCardio=m=>m.kind==='cardio'?true:m.kind==='strength'?false:definition(m)
 const svg=(key,large=false)=>`<svg class="icon${large?' large':''}" aria-hidden="true" viewBox="0 0 24 24">${icons[key]||icons.press}</svg>`;
 function art(m,mini=false){
  const item=definition(m);
- if(item.customIcon)return `<span class="${mini?'mini-art':'tile-art custom-tile'}" aria-hidden="true"><span class="custom-machine-art" style="--tile-color:${item.color}">${svg(item.customIcon,true)}<span class="custom-tile-label">${esc(item.name)}</span></span></span>`;
- const [x,y]=item.tile;
- const image=`<img class="machine-sheet" src="assets/machines.png?v=iphone-icons-3" width="1512" height="2688" alt="" decoding="async" style="left:${-x/442*100}%;top:${-y/402*100}%">`;
- const tile=`<span class="tile-art image-tile">${image}</span>`;
- return mini?`<span class="mini-art" aria-hidden="true">${tile}</span>`:`<span class="tile-art image-tile" aria-hidden="true">${image}</span>`;
+ let content,viewBox;
+ if(item.customIcon){
+  viewBox='0 0 442 402';
+  content=`<rect x="3" y="3" width="436" height="396" rx="50" fill="${item.color}" stroke="#ae9232" stroke-width="6"/><rect x="10" y="10" width="422" height="382" rx="43" fill="none" stroke="white" stroke-width="4"/><svg x="109" y="50" width="224" height="224" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${icons[item.customIcon]}</svg><text x="221" y="352" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="32" font-weight="700">${esc(item.name)}</text>`;
+ }else{
+  const [x,y]=item.tile;viewBox=`${x} ${y} 442 402`;
+  content='<image href="assets/machines.png?v=safari-icons-4" x="0" y="0" width="1512" height="2688"/>';
+ }
+ const tile=`<svg class="machine-artwork" xmlns="http://www.w3.org/2000/svg" width="442" height="402" viewBox="${viewBox}" aria-hidden="true" focusable="false">${content}</svg>`;
+ return mini?`<span class="mini-art" aria-hidden="true">${tile}</span>`:tile;
 }
 const startingWeights={legpress:100,chestpress:40,latpulldown:80,shoulderpress:40,row:50,legcurl:50,legextension:50,hipabductor:70,hipadductor:50,pecfly:40,reardelt:40,overhead:30,tricepspress:70,bicepscurl:20,backextension:60};
 const weightAliases={abduction:'hipabductor',abductor:'hipabductor',pushoutside:'hipabductor',adduction:'hipadductor',adductor:'hipadductor',pushtoclose:'hipadductor',peacefly:'pecfly',pecdeck:'pecfly',reardeltoid:'reardelt'};
